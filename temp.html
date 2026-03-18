@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset='utf-8' />
+    <title>Titan: The Final Journey</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet">
+    <script src='https://api.tiles.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.js'></script>
+    <link href='https://api.tiles.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.css' rel='stylesheet' />
+    <script src="https://unpkg.com/scrollama"></script>
+    <style>
+        body { margin: 0; padding: 0; background: #000; color: white; font-family: 'Helvetica Neue', sans-serif; overflow-x: hidden; }
+        
+        /* BEBAS NEUE HEADING & GLITCH */
+        .glitch-text {
+            font-family: 'Bebas Neue', cursive;
+            font-size: 3.5rem;
+            text-align: center;
+            letter-spacing: 2px;
+            color: #fff;
+            position: relative;
+            text-transform: uppercase;
+        }
+
+        /* Glitch Animation - triggered by a class */
+        .glitch-active {
+            animation: glitch 0.3s cubic-bezier(.25, .46, .45, .94) both infinite;
+            text-shadow: 2px 0 #ff00c1, -2px 0 #00fff9;
+        }
+
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            100% { transform: translate(0); }
+        }
+
+        #header {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: #000;
+            z-index: 100;
+            position: relative;
+        }
+
+        /* CINEMATIC ILLUSTRATION STAGE */
+        #stage {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+            z-index: 5; pointer-events: none; overflow: hidden;
+        }
+
+        /* Layering the Sub and the Ocean Background */
+        .bg-layer { position: absolute; width: 100%; height: 100%; object-fit: cover; z-index: 6; opacity: 0; transition: opacity 1s; }
+        .sub-layer { 
+            position: absolute; 
+            width: 50%; 
+            top: 40%; left: 25%; 
+            z-index: 7; 
+            opacity: 0;
+            transform: scale(4) translateY(-100px); /* Start 'behind' camera */
+            transition: opacity 0.5s, transform 0.1s linear; 
+        }
+
+        /* THE MAP */
+        #map { position: fixed; top: 0; bottom: 0; width: 100%; z-index: 1; opacity: 0; transition: opacity 2s; }
+
+        /* SCROLL STEPS */
+        #story { position: relative; z-index: 10; pointer-events: none; }
+        .step { margin: 0 auto 100vh auto; padding: 40px; width: 40%; background: rgba(0,0,0,0.7); pointer-events: all; }
+        .active { opacity: 1; }
+        
+        #blackout { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 1000; opacity: 0; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+<div id="blackout"></div>
+
+<div id="header">
+    <div class="glitch-text" id="main-heading">
+        June 18 2023, 8:30 am ET.<br>
+        70 Miles off the coast of Newfoundland, Canada.
+    </div>
+</div>
+
+<div id="stage">
+    <img src="ocean_bg.png" class="bg-layer" id="bg-dive"> <img src="titan1.png" class="sub-layer" id="sub-dive"> </div>
+
+<div id="map"></div>
+<div id="story"></div>
+
+<script>
+var config = {
+    accessToken: 'pk.eyJ1IjoiYWFrYXNoLWtkIiwiYSI6ImNta2FzNmc5MjF2Z3czZXFzejExNWZ6Z3QifQ.Isjwxw4aRgNWsaZTpdOB0w',
+    chapters: [
+        { id: 'opening', type: 'cinematic', title: '', description: 'The OceanGate submersible begins its descent.' },
+        { id: 'scene2', type: 'cinematic', title: 'Descending', description: 'Traveling at 1 knot into the darkness.' },
+        // ... (Other cinematic scenes 3-8) ...
+        { id: 'map-start', type: 'map', title: 'The Rescue', description: 'Launching from St. Johns.', location: { center: [-52.7126, 47.5615], zoom: 12 } }
+    ]
+};
+
+// ... (Map and Step Building Logic same as previous version) ...
+// Build Steps
+var storyDiv = document.getElementById('story');
+config.chapters.forEach(ch => {
+    var div = document.createElement('div');
+    div.className = 'step';
+    div.id = 'step-' + ch.id;
+    div.innerHTML = `<h2>${ch.title}</h2><p>${ch.description}</p>`;
+    storyDiv.appendChild(div);
+});
+
+// Map Setup
+mapboxgl.accessToken = config.accessToken;
+var map = new mapboxgl.Map({ container: 'map', style: 'mapbox://styles/mapbox/satellite-v9', center: [-52, 47], zoom: 3, interactive: false });
+
+
+
+var scroller = scrollama();
+scroller.setup({ step: '.step', offset: 0.5, progress: true })
+.onStepProgress(response => {
+    // 1. GLITCH ANIMATION LOGIC
+    const heading = document.getElementById('main-heading');
+    if (response.progress > 0.1 && response.progress < 0.9) {
+        heading.classList.add('glitch-active');
+    } else {
+        heading.classList.remove('glitch-active');
+    }
+
+    // 2. SUBMERSIBLE "BEHIND CAMERA" ANIMATION
+    if (response.element.id === 'step-opening') {
+        const sub = document.getElementById('sub-dive');
+        const bg = document.getElementById('bg-dive');
+        
+        bg.style.opacity = 1;
+        sub.style.opacity = 1;
+        
+        // As user scrolls (0 to 1), scale moves from 4.0 to 1.0
+        let scaleVal = 4 - (response.progress * 3);
+        let yVal = -100 + (response.progress * 200);
+        sub.style.transform = `scale(${scaleVal}) translateY(${yVal}px)`;
+    }
+})
+.onStepEnter(response => {
+    // Handle Map visibility and Transitions as before
+});
+</script>
+</body>
+</html>

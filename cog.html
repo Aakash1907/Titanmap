@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Descent: The Titan Story</title>
+
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+
+<!-- Mapbox -->
+<link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
+
+<style>
+
+body {
+    margin: 0;
+    background: #000;
+    color: white;
+    font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
+}
+
+section {
+    position: relative;
+    width: 100%;
+}
+
+/* HERO */
+.hero {
+    height: 400vh;
+    position: relative;
+}
+
+.hero video {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    height: 100vh;
+    object-fit: cover;
+}
+
+.hero-overlay {
+    position: absolute;
+    top: 40%;
+    width: 100%;
+    text-align: center;
+    z-index: 2;
+}
+
+.hero h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 5rem;
+    letter-spacing: 3px;
+}
+
+.timestamp {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    margin-top: 20px;
+}
+
+/* MAP SECTION */
+.map-section {
+    height: 400vh;
+}
+
+#map {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    height: 100vh;
+}
+
+/* TEXT BLOCKS */
+.scroll-text {
+    position: absolute;
+    width: 30%;
+    left: 10%;
+    top: 40%;
+    font-size: 1.2rem;
+}
+
+/* TIMELINE */
+.timeline-section {
+    height: 200vh;
+    overflow: hidden;
+}
+
+.timeline-container {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+}
+
+.timeline {
+    display: flex;
+    gap: 200px;
+    padding: 0 10vw;
+    transition: transform 0.1s linear;
+}
+
+/* DATA VIZ */
+.graph-section {
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+canvas {
+    background: #111;
+}
+
+/* REACTION */
+.reaction-section {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.circle {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: grey;
+    margin-top: 20px;
+    cursor: pointer;
+}
+
+.final {
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    font-size: 2rem;
+}
+
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<section class="hero">
+    <video id="titanVideo" src="your-video.mp4"></video>
+    <div class="hero-overlay">
+        <h1>DESCENT</h1>
+        <div class="timestamp">
+            June 18, 8:30 AM ET<br>
+            70 miles off the coast of Newfoundland, Canada
+        </div>
+    </div>
+</section>
+
+<!-- MAP -->
+<section class="map-section">
+    <div id="map"></div>
+</section>
+
+<!-- TIMELINE -->
+<section class="timeline-section">
+    <div class="timeline-container">
+        <div class="timeline" id="timeline">
+            <div>Day 1 — Contact Lost</div>
+            <div>Day 2 — Banging Sounds Detected</div>
+            <div>Day 3 — Search Expanded</div>
+            <div>Day 4 — Debris Field Found</div>
+        </div>
+    </div>
+</section>
+
+<!-- DATA VIZ -->
+<section class="graph-section">
+    <canvas id="oxygenChart" width="800" height="400"></canvas>
+</section>
+
+<!-- REACTION -->
+<section class="reaction-section">
+    <h2>Click when the circle turns red</h2>
+    <div class="circle" id="reactionCircle"></div>
+    <p id="reactionResult"></p>
+</section>
+
+<!-- FINAL -->
+<section class="final">
+    Exploration pushes boundaries.<br>
+    The ocean does not negotiate with ambition.
+</section>
+
+<script>
+
+mapboxgl.accessToken = 'pk.eyJ1IjoiYWFrYXNoLWtkIiwiYSI6ImNta2FzNmc5MjF2Z3czZXFzejExNWZ6Z3QifQ.Isjwxw4aRgNWsaZTpdOB0w';
+
+const map = new mapboxgl.Map({
+    container: 'map',
+    style: 'mapbox://styles/aakash-kd/cml00uejj002f01qwcthp01gz',
+    center: [-52.7126, 47.5615],
+    zoom: 6,
+    pitch: 30
+});
+
+map.on('load', () => {
+
+    // 1️⃣ PATH LINE (Departure → Titanic Site)
+    map.addSource('titan-path', {
+        type: 'geojson',
+        data: {
+            type: 'Feature',
+            geometry: {
+                type: 'LineString',
+                coordinates: [
+                    [-52.7126, 47.5615], // St John's
+                    [-49.9482, 41.7269]  // Titanic Wreck
+                ]
+            }
+        }
+    });
+
+    map.addLayer({
+        id: 'titan-path-line',
+        type: 'line',
+        source: 'titan-path',
+        paint: {
+            'line-color': '#00ffff',
+            'line-width': 3
+        }
+    });
+
+    // 2️⃣ MARKERS
+
+    new mapboxgl.Marker({ color: "white" })
+        .setLngLat([-52.7126, 47.5615])
+        .setPopup(new mapboxgl.Popup().setText("Departure: St. John's"))
+        .addTo(map);
+
+    new mapboxgl.Marker({ color: "red" })
+        .setLngLat([-49.9482, 41.7269])
+        .setPopup(new mapboxgl.Popup().setText("Titanic Wreck Site"))
+        .addTo(map);
+
+    new mapboxgl.Marker({ color: "orange" })
+        .setLngLat([-49.9424, 41.73441])
+        .setPopup(new mapboxgl.Popup().setText("Titan Final Wreck Location"))
+        .addTo(map);
+
+    // 3️⃣ SEARCH AREA (26,000 sq km Approx Polygon)
+
+    map.addSource('search-area', {
+        type: 'geojson',
+        data: {
+            type: 'Feature',
+            geometry: {
+                type: 'Polygon',
+                coordinates: [[
+                    [-50.6, 42.5],
+                    [-49.2, 42.5],
+                    [-49.2, 40.9],
+                    [-50.6, 40.9],
+                    [-50.6, 42.5]
+                ]]
+            }
+        }
+    });
+
+    map.addLayer({
+        id: 'search-area-fill',
+        type: 'fill',
+        source: 'search-area',
+        paint: {
+            'fill-color': '#0080ff',
+            'fill-opacity': 0.2
+        }
+    });
+
+    map.addLayer({
+        id: 'search-area-outline',
+        type: 'line',
+        source: 'search-area',
+        paint: {
+            'line-color': '#0080ff',
+            'line-width': 2
+        }
+    });
+
+    // 4️⃣ WALES OVERLAY (SHIFTED)
+
+    fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries/GBR.geo.json')
+        .then(res => res.json())
+        .then(data => {
+
+            const walesFeature = data.features.find(f =>
+                f.properties.name === "Wales"
+            );
+
+            function shiftCoordinates(coords, shiftLng, shiftLat) {
+                return coords.map(ring =>
+                    ring.map(coord => [
+                        coord[0] + shiftLng,
+                        coord[1] + shiftLat
+                    ])
+                );
+            }
+
+            const shiftLng = -49.9482 - (-3.8);
+            const shiftLat = 41.7269 - (52.4);
+
+            const shiftedWales = {
+                type: 'Feature',
+                geometry: {
+                    type: 'Polygon',
+                    coordinates: shiftCoordinates(
+                        walesFeature.geometry.coordinates,
+                        shiftLng,
+                        shiftLat
+                    )
+                }
+            };
+
+            map.addSource('wales-overlay', {
+                type: 'geojson',
+                data: shiftedWales
+            });
+
+            map.addLayer({
+                id: 'wales-fill',
+                type: 'fill',
+                source: 'wales-overlay',
+                paint: {
+                    'fill-color': '#ffffff',
+                    'fill-opacity': 0.15
+                }
+            });
+
+            map.addLayer({
+                id: 'wales-outline',
+                type: 'line',
+                source: 'wales-overlay',
+                paint: {
+                    'line-color': '#ffffff',
+                    'line-width': 2
+                }
+            });
+        });
+
+});
+
+
+// 🧭 SCROLL-DRIVEN CAMERA MOVEMENTS
+
+window.addEventListener("scroll", () => {
+
+    const scrollY = window.scrollY;
+    const mapSection = document.querySelector(".map-section");
+    const rect = mapSection.getBoundingClientRect();
+
+    if (rect.top <= 0 && rect.bottom >= window.innerHeight) {
+
+        const progress = -rect.top / (mapSection.offsetHeight - window.innerHeight);
+
+        // Phase 1: Departure
+        if (progress < 0.25) {
+            map.flyTo({
+                center: [-52.7126, 47.5615],
+                zoom: 6,
+                speed: 0.3
+            });
+        }
+
+        // Phase 2: Mid Atlantic Crossing
+        else if (progress < 0.45) {
+            map.flyTo({
+                center: [-51.33, 44.65],
+                zoom: 5,
+                speed: 0.3
+            });
+        }
+
+        // Phase 3: Titanic Wreck
+        else if (progress < 0.65) {
+            map.flyTo({
+                center: [-49.9482, 41.7269],
+                zoom: 7,
+                speed: 0.3
+            });
+        }
+
+        // Phase 4: Final Wreck Location
+        else if (progress < 0.8) {
+            map.flyTo({
+                center: [-49.9424, 41.73441],
+                zoom: 8,
+                speed: 0.3
+            });
+        }
+
+        // Phase 5: Search Area + Wales Overlay
+        else {
+            map.flyTo({
+                center: [-49.9482, 41.7269],
+                zoom: 6,
+                speed: 0.3
+            });
+        }
+    }
+});
+
+</script>
+
+
+</body>
+</html>

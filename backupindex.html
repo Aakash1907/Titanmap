@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset='utf-8' />
+    <title>Titan Submersible Journey</title>
+    <meta name='viewport' content='initial-scale=1,maximum-scale=1,user-scalable=no' />
+    
+    <script src='https://api.tiles.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.js'></script>
+    <link href='https://api.tiles.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.css' rel='stylesheet' />
+    
+    <script src="https://unpkg.com/scrollama"></script>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+        
+        /* The Map Container - Fixed in background */
+        #map {
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            width: 100%;
+            z-index: 1; /* Behind the text */
+        }
+
+        /* The Story Container - Scrolls over the map */
+        #story {
+            position: relative;
+            z-index: 2; /* On top of the map */
+            width: 100%;
+            pointer-events: none; /* Lets clicks pass through to the map if needed */
+        }
+
+        /* Individual Chapters */
+        .step {
+            display: block;
+            margin: 0 auto 80vh auto; /* Huge bottom margin for scrolling space */
+            padding: 2rem;
+            width: 40%;
+            background-color: rgba(20, 20, 20, 0.9); /* Dark semi-transparent box */
+            color: #fff;
+            border-radius: 5px;
+            pointer-events: all; /* Text is clickable */
+            opacity: 0.8;
+            transition: opacity 0.5s;
+        }
+
+        /* Highlight the active chapter */
+        .step.active {
+            opacity: 1;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.5); /* Glowing effect */
+        }
+
+        h2 { margin-top: 0; font-size: 2rem; }
+        p { line-height: 1.6; font-size: 1.1rem; }
+        .footer { margin-bottom: 20px; text-align: center; color: white; }
+        
+        /* Mobile adjustment */
+        @media (max-width: 750px) {
+            .step { width: 90%; margin-bottom: 90vh; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<div id="story"></div>
+
+<!--<script>
+// --- PASTE THIS INSTEAD OF <script src="./config.js"> --- trail 2 with wales map inserted. 
+
+var config = {
+    // 1. PASTE YOUR TOKEN HERE INSIDE THE QUOTES
+    accessToken: 'pk.eyJ1IjoiYWFrYXNoLWtkIiwiYSI6ImNta2FzNmc5MjF2Z3czZXFzejExNWZ6Z3QifQ.Isjwxw4aRgNWsaZTpdOB0w', 
+    
+    style: 'mapbox://styles/mapbox/satellite-streets-v12',
+    showMarkers: true,
+    theme: 'dark',
+    alignment: 'left',
+    title: 'The Descent of the Titan',
+    subtitle: 'A Cartographic Narrative of the Tragedy',
+    byline: 'Your Name',
+    footer: 'Source: US Coast Guard, AIS Data',
+    chapters: [
+        {
+            id: 'departure',
+            title: 'The Departure: St. John\'s',
+            // image: './images/polar-prince.jpg',  <-- I commented this out so it doesn't show a broken icon
+            description: 'On Friday, June 16, the expedition vessel *Polar Prince* departed St. John\'s, Newfoundland. This was the last moment of contact with land. The crew faced a 370-mile journey southeast into the open Atlantic.',
+            location: {
+                center: [-52.7126, 47.5615],
+                zoom: 13.5,
+                pitch: 20,
+                bearing: 110
+            },
+            onChapterEnter: [],
+            onChapterExit: []
+        },
+        {
+            id: 'transit',
+            title: 'The Crossing',
+            description: 'The journey to the dive site took roughly two days. The *Polar Prince* traveled roughly 400 nautical miles, leaving the continental shelf and entering the deep abyssal plain.',
+            location: {
+                center: [-51.33, 44.65],
+                zoom: 5.5,
+                pitch: 0,
+                bearing: 0
+            },
+            onChapterEnter: [],
+            onChapterExit: []
+        },
+        {
+            id: 'arrival',
+            title: 'The Dive Site',
+            description: 'The vessel arrived at the coordinate 41°43\'N, 49°56\'W. Beneath them lay the wreckage of the RMS Titanic, resting at 3,800 meters (12,500 feet). The water here is freezing and pitch black.',
+            location: {
+                center: [-49.9482, 41.7269],
+                zoom: 9,
+                pitch: 0,
+                bearing: 0
+            },
+            onChapterEnter: [],
+            onChapterExit: []
+        },
+        {
+            id: 'descent',
+            title: 'The Descent',
+            description: 'Sunday morning, June 18. The Titan submersible begins its descent. It is designed to drop at a rate of roughly 25 meters per minute. Communication is lost 1 hour and 45 minutes into the dive.',
+            location: {
+                center: [-49.9482, 41.7269],
+                zoom: 16,
+                pitch: 60,
+                bearing: -45
+            },
+            onChapterEnter: [],
+            onChapterExit: []
+        },
+        {
+            id: 'debris',
+            title: 'The Debris Field',
+            description: 'Days later, the ROV *Odysseus* discovers the tail cone of the Titan approximately 500 meters (1,600 feet) from the bow of the Titanic. The implosion was catastrophic and instantaneous.',
+            location: {
+                center: [-49.9470, 41.7320],
+                zoom: 17,
+                pitch: 45,
+                bearing: 180
+            },
+            onChapterEnter: [],
+            onChapterExit: []
+        }
+    ]
+};
+</script> -->
+<script>
+// --- CONFIGURATION START ---
+var config = {
+    accessToken: 'pk.eyJ1IjoiYWFrYXNoLWtkIiwiYSI6ImNta2FzNmc5MjF2Z3czZXFzejExNWZ6Z3QifQ.Isjwxw4aRgNWsaZTpdOB0w', // <--- PASTE YOUR KEY HERE AGAIN
+    style: 'mapbox://styles/mapbox/satellite-streets-v12',
+    chapters: [
+        {
+            id: 'departure',
+            title: 'The Departure',
+            description: 'The Polar Prince departs St. John\'s. The journey to the site is approximately 400 nautical miles.',
+            location: { center: [-52.7126, 47.5615], zoom: 13, pitch: 20, bearing: 110 },
+            onChapterEnter: [],
+            onChapterExit: []
+        },
+        {
+            id: 'transit',
+            title: 'The Crossing',
+            description: 'As they leave the continental shelf, the ocean floor drops away. The ship travels steadily southeast.',
+            location: { center: [-51.33, 44.65], zoom: 5, pitch: 0, bearing: 0 },
+            onChapterEnter: [],
+            onChapterExit: []
+        },
+        {
+            id: 'search-area', // <--- NEW CHAPTER
+            title: 'The Search Zone',
+            description: '<strong>The Scale of the Rescue:</strong> The search area was massive—covering roughly 26,000 square kilometers. <br><br>To visualize this, we have projected a circle the <strong>exact size of Wales</strong> over the wreck site. This is the "haystack" in which rescuers were looking for a needle.',
+            location: { center: [-49.948, 41.726], zoom: 7, pitch: 0, bearing: 0 }, // Zoomed out to show the circle
+            onChapterEnter: ['search-zone'], // Trigger the layer
+            onChapterExit: []
+        },
+        {
+            id: 'descent',
+            title: 'The Descent',
+            description: 'The Titan submersible begins its dive to 3,800m. The pressure here is 400 times greater than at sea level.',
+            location: { center: [-49.948, 41.726], zoom: 16, pitch: 60, bearing: -45 },
+            onChapterEnter: [], // The search zone will disappear as we zoom in
+            onChapterExit: []
+        }
+    ]
+};
+// --- CONFIGURATION END ---
+
+// --- HELPER FUNCTIONS ---
+// This calculates a circle polygon so it stays the right size in meters (not pixels)
+var createGeoJSONCircle = function(center, radiusInKm, points) {
+    if(!points) points = 64;
+    var coords = { latitude: center[1], longitude: center[0] };
+    var km = radiusInKm;
+    var ret = [];
+    var distanceX = km/(111.320*Math.cos(coords.latitude*Math.PI/180));
+    var distanceY = km/110.574;
+
+    var theta, x, y;
+    for(var i=0; i<points; i++) {
+        theta = (i/points)*(2*Math.PI);
+        x = distanceX*Math.cos(theta);
+        y = distanceY*Math.sin(theta);
+        ret.push([coords.longitude+x, coords.latitude+y]);
+    }
+    ret.push(ret[0]);
+    return {
+        "type": "geojson",
+        "data": {
+            "type": "FeatureCollection",
+            "features": [{
+                "type": "Feature",
+                "geometry": { "type": "Polygon", "coordinates": [ret] }
+            }]
+        }
+    };
+};
+// ------------------------
+
+mapboxgl.accessToken = config.accessToken;
+var map = new mapboxgl.Map({
+    container: 'map',
+    style: config.style,
+    center: config.chapters[0].location.center,
+    zoom: config.chapters[0].location.zoom,
+    bearing: config.chapters[0].location.bearing,
+    pitch: config.chapters[0].location.pitch,
+    interactive: false
+});
+
+// Setup Scrollama
+var scroller = scrollama();
+
+// --- PASTE THIS AT THE BOTTOM OF YOUR SCRIPT ---
+
+map.on("load", function() {
+
+    // 1. ADD THE ROUTE LINE (St Johns -> Titanic)
+    map.addSource('route', {
+        'type': 'geojson',
+        'data': {
+            'type': 'Feature',
+            'properties': {},
+            'geometry': {
+                'type': 'LineString',
+                'coordinates': [
+                    [-52.7126, 47.5615], // St Johns
+                    [-51.0000, 45.5000], // Mid-point
+                    [-49.9482, 41.7269]  // Titanic
+                ]
+            }
+        }
+    });
+    
+    map.addLayer({
+        'id': 'route-line',
+        'type': 'line',
+        'source': 'route',
+        'layout': { 'line-join': 'round', 'line-cap': 'round' },
+        'paint': {
+            'line-color': '#ffcc00', 
+            'line-width': 3,
+            'line-dasharray': [2, 2]
+        }
+    });
+
+    // 2. CREATE THE WALES CIRCLE (Math)
+    var center = [-49.9482, 41.7269]; 
+    var radius = 81; // 81km radius = Area of Wales
+    var options = { steps: 64, units: 'kilometers' };
+    
+    // We calculate the circle points manually
+    var createGeoJSONCircle = function(center, radiusInKm, points) {
+        if(!points) points = 64;
+        var coords = { latitude: center[1], longitude: center[0] };
+        var km = radiusInKm;
+        var ret = [];
+        var distanceX = km/(111.320*Math.cos(coords.latitude*Math.PI/180));
+        var distanceY = km/110.574;
+
+        var theta, x, y;
+        for(var i=0; i<points; i++) {
+            theta = (i/points)*(2*Math.PI);
+            x = distanceX*Math.cos(theta);
+            y = distanceY*Math.sin(theta);
+            ret.push([coords.longitude+x, coords.latitude+y]);
+        }
+        ret.push(ret[0]);
+        return {
+            "type": "geojson",
+            "data": {
+                "type": "FeatureCollection",
+                "features": [{
+                    "type": "Feature",
+                    "geometry": { "type": "Polygon", "coordinates": [ret] }
+                }]
+            }
+        };
+    };
+
+    // 3. ADD THE WALES LAYER (Initially Hidden)
+    map.addSource('wales-zone', createGeoJSONCircle([-49.9482, 41.7269], 81));
+
+    map.addLayer({
+        'id': 'wales-fill',
+        'type': 'fill',
+        'source': 'wales-zone',
+        'paint': {
+            'fill-color': '#ff0000', // Red
+            'fill-opacity': 0 // HIDDEN AT START (0.0)
+        }
+    });
+
+    map.addLayer({
+        'id': 'wales-outline',
+        'type': 'line',
+        'source': 'wales-zone',
+        'paint': {
+            'line-color': '#ff0000',
+            'line-width': 2,
+            'line-opacity': 0 // HIDDEN AT START (0.0)
+        }
+    });
+
+    // 4. SCROLL LOGIC (The Switch)
+    var scroller = scrollama();
+
+    scroller
+    .setup({
+        step: '.step',
+        offset: 0.5,
+        progress: true
+    })
+    .onStepEnter(response => {
+        var chapter = config.chapters[response.index];
+        
+        // Highlight active text
+        response.element.classList.add('active');
+
+        // Move the map
+        map.flyTo(chapter.location);
+
+        // --- THE FIX: MANUAL LAYER SWITCHING ---
+        if (chapter.id === 'search-area') {
+            // If we are at the Search Area, turn opacity UP
+            map.setPaintProperty('wales-fill', 'fill-opacity', 0.3);
+            map.setPaintProperty('wales-outline', 'line-opacity', 1);
+        } else {
+            // For any other chapter, turn opacity DOWN (Hide it)
+            map.setPaintProperty('wales-fill', 'fill-opacity', 0);
+            map.setPaintProperty('wales-outline', 'line-opacity', 0);
+        }
+    })
+    .onStepExit(response => {
+        response.element.classList.remove('active');
+    });
+});
+
+// Helper to resize
+window.addEventListener('resize', scroller.resize);
+</script>
+
+<script>
+    // 1. Setup the Map
+    var layerTypes = {
+        'fill': ['fill-opacity'],
+        'line': ['line-opacity'],
+        'circle': ['circle-opacity', 'circle-stroke-opacity'],
+        'symbol': ['icon-opacity', 'text-opacity'],
+        'raster': ['raster-opacity'],
+        'fill-extrusion': ['fill-extrusion-opacity'],
+        'heatmap': ['heatmap-opacity']
+    }
+
+    var alignments = {
+        'left': 'lefty',
+        'center': 'centered',
+        'right': 'righty',
+        'full': 'fully'
+    }
+
+    function getLayerPaintType(layer) {
+        var layerType = map.getLayer(layer).type;
+        return layerTypes[layerType];
+    }
+
+    function setLayerOpacity(layer) {
+        var paintProps = getLayerPaintType(layer.layer);
+        paintProps.forEach(function(prop) {
+            var options = {};
+            if (layer.duration) {
+                var transitionProp = prop + "-transition";
+                options = { "duration": layer.duration };
+                map.setPaintProperty(layer.layer, transitionProp, options);
+            }
+            map.setPaintProperty(layer.layer, prop, layer.opacity, options);
+        });
+    }
+
+    // Initialize Mapbox
+    mapboxgl.accessToken = config.accessToken;
+    var map = new mapboxgl.Map({
+        container: 'map',
+        style: config.style,
+        center: config.chapters[0].location.center,
+        zoom: config.chapters[0].location.zoom,
+        bearing: config.chapters[0].location.bearing,
+        pitch: config.chapters[0].location.pitch,
+        interactive: false // Disable manual zoom so scroll controls it
+    });
+
+    // 2. Build the Story Elements from config.js
+    var story = document.getElementById('story');
+    var features = document.createElement('div');
+    features.setAttribute('id', 'features');
+
+    // Create the Header
+    var header = document.createElement('div');
+    if (config.title) {
+        var titleText = document.createElement('h1');
+        titleText.innerText = config.title;
+        titleText.style.textAlign = 'center';
+        titleText.style.color = 'white';
+        titleText.style.padding = '50px';
+        titleText.style.fontSize = '3rem';
+        header.appendChild(titleText);
+    }
+    story.appendChild(header);
+
+    // Create Chapters
+    config.chapters.forEach((record, idx) => {
+        var container = document.createElement('div');
+        container.classList.add('step');
+        container.setAttribute('data-scrollama-index', idx);
+        
+        // Add Image if exists
+        if (record.image) {
+            var image = new Image();
+            image.src = record.image;
+            image.style.width = "100%";
+            container.appendChild(image);
+        }
+        
+        // Add Title
+        if (record.title) {
+            var title = document.createElement('h2');
+            title.innerText = record.title;
+            container.appendChild(title);
+        }
+        
+        // Add Description
+        if (record.description) {
+            var story = document.createElement('p');
+            story.innerHTML = record.description;
+            container.appendChild(story);
+        }
+
+        features.appendChild(container);
+    });
+    story.appendChild(features);
+
+    // 3. Setup Scrollama (The Logic)
+    var scroller = scrollama();
+
+    map.on("load", function() {
+        // Setup the scrolling interactions // map section doubt
+        scroller
+        .setup({
+            step: '.step',
+            offset: 0.5, // Trigger when element is 50% down screen
+            progress: true
+        })
+        .onStepEnter(response => {
+            var chapter = config.chapters[response.index];
+            
+            // Highlight active text
+            response.element.classList.add('active');
+
+            // Fly the map to the new location
+            map.flyTo(chapter.location);
+
+            // Handle any layer toggles defined in config
+            if (chapter.onChapterEnter.length > 0) {
+                chapter.onChapterEnter.forEach(setLayerOpacity);
+            }
+        })
+        .onStepExit(response => {
+            response.element.classList.remove('active');
+            var chapter = config.chapters[response.index];
+            if (chapter.onChapterExit.length > 0) {
+                chapter.onChapterExit.forEach(setLayerOpacity);
+            }
+        });
+    });
+
+    // Helper to resize gracefully
+    window.addEventListener('resize', scroller.resize);
+</script>
+
+</body>
+</html>

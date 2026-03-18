@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset='utf-8' />
+    <title>Titan: The Final Journey</title>
+    <meta name='viewport' content='initial-scale=1,maximum-scale=1,user-scalable=no' />
+    <script src='https://api.tiles.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.js'></script>
+    <link href='https://api.tiles.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.css' rel='stylesheet' />
+    <script src="https://unpkg.com/scrollama"></script>
+    <style>
+        body { margin: 0; padding: 0; background: #000; color: white; font-family: sans-serif; }
+        
+        /* THE MAP - Hidden initially */
+        #map { position: fixed; top: 0; bottom: 0; width: 100%; z-index: 1; opacity: 0; transition: opacity 2s ease; }
+        
+        /* THE ILLUSTRATION LAYER - Shows your 8 Procreate/AE drawings */
+        #illustration-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+            z-index: 5; display: flex; align-items: center; justify-content: center;
+            pointer-events: none; transition: opacity 1s;
+        }
+        #illustration-overlay img { max-width: 90%; max-height: 80vh; opacity: 0; transition: opacity 0.8s; position: absolute; }
+        #illustration-overlay img.active { opacity: 1; }
+
+        /* THE TEXT BOXES */
+        #story { position: relative; z-index: 10; pointer-events: none; }
+        .step { margin: 0 auto 100vh auto; padding: 20px; width: 40%; background: rgba(0,0,0,0.8); border: 1px solid #333; pointer-events: all; }
+        
+        /* SEARCH METRICS UI */
+        .metrics-card { display: none; position: fixed; top: 20px; left: 20px; z-index: 20; background: #ffcc00; color: #000; padding: 15px; font-weight: bold; text-transform: uppercase; }
+
+        #blackout { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 100; opacity: 0; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+<div id="blackout"></div>
+<div id="illustration-overlay">
+    <img src="scene1.png" id="img-scene1">
+    <img src="scene2.png" id="img-scene2">
+    <img src="scene3.png" id="img-scene3">
+    <img src="scene4.png" id="img-scene4">
+    <img src="scene5.png" id="img-scene5">
+    <img src="scene6.png" id="img-scene6">
+    <img src="scene7.png" id="img-scene7">
+    <img src="scene8.png" id="img-scene8">
+</div>
+
+<div id="metrics" class="metrics-card">
+    72 HOURS | 6 COAST GUARDS | 26,000 SQ KM
+</div>
+
+<div id="map"></div>
+<div id="story"></div>
+
+<script>
+// CONFIGURATION
+var config = {
+    accessToken: 'pk.eyJ1IjoiYWFrYXNoLWtkIiwiYSI6ImNta2FzNmc5MjF2Z3czZXFzejExNWZ6Z3QifQ.Isjwxw4aRgNWsaZTpdOB0w',
+    chapters: [
+        // --- PHASE 1: THE ILLUSTRATIONS ---
+        { id: 'scene1', type: 'art', title: '8:30 AM ET', description: 'The Titan begins its descent towards Titanic.' },
+        { id: 'scene2', type: 'art', title: 'The Descent', description: 'Traveling at 1 knot into the darkness.' },
+        { id: 'scene3', type: 'art', title: 'Communications', description: 'Pings sent every 5-10 minutes to Polar Prince.' },
+        { id: 'scene4', type: 'art', title: '10:15 AM', description: '“Yes, all good here.”' },
+        { id: 'scene5', type: 'art', title: '10:47 AM', description: '“Dropping 2 was”' },
+        { id: 'scene6', type: 'art', title: 'The Last Ping', description: '475m from the wreck. Silence.' },
+        { id: 'scene7', type: 'art', title: 'Implosion', description: 'The sub imploded instantly.' },
+        { id: 'scene8', type: 'art', title: 'The Aftermath', description: 'Routine dive turned chilling mystery.' },
+        
+        // --- PHASE 2: THE MAP ---
+        { id: 'map-start', type: 'map', title: 'The Search Begins', description: 'International rescue operations launch from St. Johns.', location: { center: [-52.7126, 47.5615], zoom: 12, pitch: 0 } },
+        { id: 'map-transit', type: 'map', title: 'The Response', description: 'Tracing the 370-mile path to the search site.', location: { center: [-51.33, 44.65], zoom: 5.5 } },
+        { id: 'map-wales', type: 'map', title: 'Size of Wales', description: 'The search area was so extensive it spanned 26,000 sq km—as large as the country of Wales.', location: { center: [-49.9482, 41.7269], zoom: 7 } }
+    ]
+};
+
+// Build Steps
+var storyDiv = document.getElementById('story');
+config.chapters.forEach(ch => {
+    var div = document.createElement('div');
+    div.className = 'step';
+    div.id = 'step-' + ch.id;
+    div.innerHTML = `<h2>${ch.title}</h2><p>${ch.description}</p>`;
+    storyDiv.appendChild(div);
+});
+
+// Map Setup
+mapboxgl.accessToken = config.accessToken;
+var map = new mapboxgl.Map({ container: 'map', style: 'mapbox://styles/mapbox/satellite-v9', center: [-52, 47], zoom: 3, interactive: false });
+
+// Scrollama Logic
+var scroller = scrollama();
+scroller.setup({ step: '.step', offset: 0.5 }).onStepEnter(response => {
+    var chId = response.element.id.replace('step-', '');
+    var chapter = config.chapters.find(c => c.id === chId);
+
+    // 1. Handle Illustrations
+    document.querySelectorAll('#illustration-overlay img').forEach(img => img.classList.remove('active'));
+    if (chapter.type === 'art') {
+        document.getElementById('img-' + chId).classList.add('active');
+        document.getElementById('map').style.opacity = '0';
+    }
+
+    // 2. Handle Blackout / Implosion (Scene 7/8)
+    if (chId === 'scene-7') {
+        document.getElementById('blackout').style.opacity = '1';
+        setTimeout(() => { document.getElementById('blackout').style.opacity = '0'; }, 500);
+    }
+
+    // 3. Transition to Map
+    if (chapter.type === 'map') {
+        document.getElementById('illustration-overlay').style.opacity = '0';
+        document.getElementById('map').style.opacity = '1';
+        map.flyTo(chapter.location);
+        
+        // Show Metrics on the final map parts
+        document.getElementById('metrics').style.display = 'block';
+    }
+
+    // 4. Wales Overlay Logic (Same as before)
+    if (chId === 'map-wales') {
+        map.setPaintProperty('wales-fill', 'fill-opacity', 0.4);
+    }
+});
+</script>
+</body>
+</html>

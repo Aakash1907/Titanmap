@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TITAN — Descent into the Deep</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root { --abyss:#020508;--deep:#040d14;--midnight:#071a27;--ocean:#0a2a40;--steel:#1a4060;--mist:#4a7a99;--foam:#8ab4cc;--ghost:#c8dde8;--white:#eef4f8;--amber:#c8893a;--warn:#d44a2a; }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--abyss);color:var(--ghost);font-family:'Cormorant Garamond',serif;overflow-x:hidden;cursor:crosshair;}
+  #intro{position:fixed;inset:0;background:var(--abyss);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1000;transition:opacity 1.8s ease,visibility 1.8s ease;}
+  #intro.hidden{opacity:0;visibility:hidden;pointer-events:none;}
+  .intro-title{font-size:clamp(5rem,14vw,12rem);font-weight:300;letter-spacing:.35em;color:var(--white);text-transform:uppercase;line-height:1;text-align:center;animation:surfaceUp 2s ease forwards;opacity:0;}
+  .intro-sub{font-family:'Courier Prime',monospace;font-size:clamp(.6rem,1.2vw,.85rem);letter-spacing:.3em;color:var(--mist);text-transform:uppercase;margin-top:1.5rem;animation:surfaceUp 2s ease .4s forwards;opacity:0;}
+  .intro-depth{position:absolute;bottom:3rem;font-family:'Courier Prime',monospace;font-size:.7rem;letter-spacing:.25em;color:var(--steel);text-transform:uppercase;animation:pulse 2s ease infinite 1s;}
+  .begin-btn{margin-top:4rem;padding:.9rem 3rem;border:1px solid var(--steel);background:transparent;color:var(--foam);font-family:'Courier Prime',monospace;font-size:.75rem;letter-spacing:.35em;text-transform:uppercase;cursor:pointer;transition:all .4s ease;animation:surfaceUp 2s ease .8s forwards;opacity:0;}
+  .begin-btn:hover{background:var(--steel);color:var(--white);border-color:var(--mist);}
+
+  /* CUTSCENE */
+  #cutscene-section{position:relative;height:600vh;background:var(--abyss);}
+  #cutscene-sticky{position:sticky;top:0;width:100%;height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+  #cutscene-video{width:100%;height:100%;object-fit:cover;display:block;}
+  #cutscene-sticky::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 80% at 50% 50%,transparent 60%,rgba(2,5,8,.7) 100%),linear-gradient(to bottom,rgba(2,5,8,.4) 0%,transparent 15%,transparent 85%,rgba(2,5,8,.8) 100%);pointer-events:none;z-index:2;}
+  #cutscene-hint{position:absolute;bottom:3rem;left:50%;transform:translateX(-50%);z-index:10;display:flex;flex-direction:column;align-items:center;gap:.5rem;opacity:1;transition:opacity .5s ease;}
+  #cutscene-hint.fade{opacity:0;}
+  #cutscene-hint span{font-family:'Courier Prime',monospace;font-size:.6rem;letter-spacing:.3em;color:var(--mist);text-transform:uppercase;animation:pulse 2s ease infinite;}
+  #cutscene-hint .scroll-line{width:1px;height:40px;background:linear-gradient(to bottom,var(--mist),transparent);}
+  #cutscene-progress{position:absolute;bottom:0;left:0;height:2px;background:var(--amber);width:0%;z-index:10;transition:width .05s linear;}
+  #skip-btn{position:absolute;top:2rem;right:2rem;z-index:10;padding:.5rem 1.5rem;border:1px solid rgba(74,122,153,.4);background:rgba(2,5,8,.6);color:var(--mist);font-family:'Courier Prime',monospace;font-size:.65rem;letter-spacing:.3em;text-transform:uppercase;cursor:pointer;transition:all .3s ease;backdrop-filter:blur(4px);}
+  #skip-btn:hover{border-color:var(--mist);color:var(--foam);}
+
+  /* HUD */
+  #depth-hud{position:fixed;right:2rem;top:50%;transform:translateY(-50%);z-index:100;display:flex;flex-direction:column;align-items:flex-end;gap:.3rem;opacity:0;transition:opacity 1s ease;}
+  #depth-hud.visible{opacity:1;}
+  .hud-label{font-family:'Courier Prime',monospace;font-size:.6rem;letter-spacing:.2em;color:var(--steel);text-transform:uppercase;}
+  .hud-value{font-family:'Courier Prime',monospace;font-size:1.1rem;color:var(--amber);font-weight:700;letter-spacing:.1em;}
+  .hud-bar{width:2px;height:120px;background:var(--midnight);position:relative;overflow:hidden;}
+  .hud-fill{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to top,var(--amber),var(--mist));transition:height .3s ease;height:0%;}
+
+  /* SECTIONS */
+  main{position:relative;}
+  section{min-height:100vh;position:relative;display:flex;align-items:center;justify-content:center;padding:6rem 2rem;overflow:hidden;}
+  .section-inner{max-width:760px;width:100%;position:relative;z-index:2;opacity:0;transform:translateY(40px);transition:opacity 1.2s ease,transform 1.2s ease;}
+  .section-inner.visible{opacity:1;transform:translateY(0);}
+  .chapter-label{font-family:'Courier Prime',monospace;font-size:.65rem;letter-spacing:.4em;color:var(--mist);text-transform:uppercase;margin-bottom:2rem;display:flex;align-items:center;gap:1rem;}
+  .chapter-label::before{content:'';display:block;width:40px;height:1px;background:var(--steel);}
+  h2{font-size:clamp(2.5rem,6vw,5rem);font-weight:300;line-height:1.05;letter-spacing:.02em;color:var(--white);margin-bottom:2rem;}
+  h2 em{font-style:italic;color:var(--foam);}
+  .body-text{font-size:clamp(1rem,1.5vw,1.2rem);line-height:1.8;font-weight:300;color:var(--ghost);max-width:580px;}
+  .body-text+.body-text{margin-top:1.2rem;}
+  .data-block{margin:2.5rem 0;border-left:2px solid var(--steel);padding-left:1.5rem;}
+  .data-row{display:flex;justify-content:space-between;align-items:baseline;padding:.5rem 0;border-bottom:1px solid rgba(255,255,255,.05);font-family:'Courier Prime',monospace;}
+  .data-key{font-size:.65rem;letter-spacing:.2em;color:var(--mist);text-transform:uppercase;}
+  .data-val{font-size:.9rem;color:var(--ghost);}
+  .data-val.amber{color:var(--amber);}
+  .data-val.warn{color:var(--warn);}
+  .bg-layer{position:absolute;inset:0;z-index:0;pointer-events:none;}
+  #s1{background:linear-gradient(180deg,#030a12 0%,#061525 100%);}
+  #s1 .bg-layer{background:radial-gradient(ellipse 80% 60% at 50% 20%,rgba(10,42,64,.6) 0%,transparent 70%),radial-gradient(ellipse 40% 30% at 70% 80%,rgba(26,64,96,.2) 0%,transparent 60%);}
+  #s2{background:linear-gradient(180deg,#061525 0%,#040e1a 100%);}
+  #s3{background:linear-gradient(180deg,#040e1a 0%,#020508 50%,#0a0504 100%);}
+  #s3 .bg-layer{background:radial-gradient(ellipse 60% 40% at 50% 50%,rgba(122,56,32,.2) 0%,transparent 60%);}
+  #s4,#s5{background:var(--abyss);}
+  #s5{min-height:80vh;}
+  .sonar{position:absolute;width:600px;height:600px;right:-100px;top:50%;transform:translateY(-50%);opacity:.08;z-index:1;}
+  .sonar-ring{position:absolute;inset:0;border-radius:50%;border:1px solid var(--mist);animation:sonarPulse 4s ease-out infinite;}
+  .sonar-ring:nth-child(2){animation-delay:1.3s;}
+  .sonar-ring:nth-child(3){animation-delay:2.6s;}
+  .coord-map{position:relative;width:100%;height:280px;margin:3rem 0;border:1px solid var(--steel);overflow:hidden;}
+  .coord-map::before{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(26,64,96,.15) 1px,transparent 1px),linear-gradient(90deg,rgba(26,64,96,.15) 1px,transparent 1px);background-size:40px 40px;}
+  .coord-label{position:absolute;font-family:'Courier Prime',monospace;font-size:.6rem;letter-spacing:.15em;color:var(--mist);opacity:.7;}
+  .coord-label.top-left{top:.8rem;left:1rem;}
+  .coord-label.top-right{top:.8rem;right:1rem;}
+  .coord-label.bot-left{bottom:.8rem;left:1rem;}
+  .coord-label.bot-right{bottom:.8rem;right:1rem;}
+  .titanic-dot{position:absolute;left:52%;top:44%;width:10px;height:10px;border-radius:50%;background:var(--amber);transform:translate(-50%,-50%);animation:dotPulse 2.5s ease-out infinite;}
+  .titanic-dot::after{content:'RMS TITANIC WRECK';position:absolute;left:1rem;top:50%;transform:translateY(-50%);font-family:'Courier Prime',monospace;font-size:.55rem;letter-spacing:.15em;color:var(--amber);white-space:nowrap;}
+  .titan-path{position:absolute;left:52%;top:0;width:1px;height:44%;background:linear-gradient(to bottom,transparent,var(--mist));transform:translateX(-50%);opacity:.4;}
+  .titan-dot{position:absolute;left:52%;top:8%;width:6px;height:6px;border-radius:50%;background:var(--warn);transform:translate(-50%,-50%);box-shadow:0 0 12px var(--warn);animation:warnBlink 1s ease-in-out infinite;}
+  .titan-dot::after{content:'LAST KNOWN POSITION — TITAN';position:absolute;left:1rem;top:50%;transform:translateY(-50%);font-family:'Courier Prime',monospace;font-size:.55rem;letter-spacing:.15em;color:var(--warn);white-space:nowrap;}
+  .depth-line{position:absolute;right:2rem;top:0;bottom:0;width:1px;background:linear-gradient(to bottom,transparent,var(--ocean),transparent);opacity:.4;}
+  .depth-markers{position:absolute;right:2.5rem;top:0;bottom:0;display:flex;flex-direction:column;justify-content:space-around;}
+  .depth-marker{font-family:'Courier Prime',monospace;font-size:.5rem;color:var(--steel);text-align:right;}
+  .timeline{position:relative;padding:1rem 0;margin:2.5rem 0;}
+  .timeline::before{content:'';position:absolute;left:5.5rem;top:0;bottom:0;width:1px;background:linear-gradient(to bottom,transparent,var(--steel),transparent);}
+  .tl-item{display:flex;gap:2rem;padding:1rem 0;position:relative;align-items:flex-start;}
+  .tl-item::before{content:'';position:absolute;left:5.5rem;top:50%;width:7px;height:7px;border-radius:50%;background:var(--steel);transform:translate(-50%,-50%);}
+  .tl-item.critical::before{background:var(--warn);box-shadow:0 0 8px var(--warn);}
+  .tl-time{font-family:'Courier Prime',monospace;font-size:.65rem;color:var(--mist);letter-spacing:.1em;min-width:4.5rem;text-align:right;padding-top:.1rem;}
+  .tl-content{padding-left:2rem;}
+  .tl-event{font-size:1rem;font-weight:400;color:var(--ghost);line-height:1.4;}
+  .tl-detail{font-family:'Courier Prime',monospace;font-size:.65rem;color:var(--mist);letter-spacing:.1em;margin-top:.3rem;}
+  .tl-item.critical .tl-event{color:var(--warn);}
+  .implosion-visual{position:relative;width:240px;height:240px;margin:3rem auto;}
+  .imp-ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(212,74,42,.3);animation:impCollapse 3s ease-in-out infinite;}
+  .imp-ring:nth-child(2){inset:20%;animation-delay:.3s;border-color:rgba(212,74,42,.5);}
+  .imp-ring:nth-child(3){inset:40%;animation-delay:.6s;border-color:rgba(212,74,42,.8);}
+  .imp-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:'Courier Prime',monospace;font-size:.6rem;letter-spacing:.2em;color:var(--warn);text-transform:uppercase;text-align:center;line-height:1.6;}
+  .crew-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.5rem;margin:3rem 0;}
+  .crew-card{border:1px solid var(--steel);padding:1.5rem;position:relative;overflow:hidden;transition:border-color .4s ease;}
+  .crew-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--amber);}
+  .crew-card:hover{border-color:var(--mist);}
+  .crew-name{font-size:1.1rem;font-weight:400;color:var(--white);margin-bottom:.3rem;}
+  .crew-age{font-family:'Courier Prime',monospace;font-size:.65rem;letter-spacing:.15em;color:var(--mist);text-transform:uppercase;margin-bottom:.8rem;}
+  .crew-bio{font-size:.9rem;line-height:1.6;color:var(--ghost);font-weight:300;font-style:italic;}
+  .pressure-block{display:flex;align-items:flex-end;gap:1rem;margin:2rem 0;padding:1.5rem;background:rgba(4,13,20,.6);border:1px solid var(--midnight);}
+  .pressure-num{font-family:'Courier Prime',monospace;font-size:clamp(2.5rem,6vw,4.5rem);color:var(--amber);line-height:1;font-weight:700;}
+  .pressure-unit{font-family:'Courier Prime',monospace;font-size:.7rem;color:var(--mist);letter-spacing:.2em;text-transform:uppercase;padding-bottom:.6rem;}
+  .pressure-desc{font-size:.85rem;color:var(--ghost);font-style:italic;padding-bottom:.5rem;line-height:1.5;flex:1;}
+  .pull-quote{font-size:clamp(1.3rem,3vw,2rem);font-style:italic;font-weight:300;color:var(--foam);line-height:1.5;padding:2rem 0;border-top:1px solid var(--steel);border-bottom:1px solid var(--steel);margin:3rem 0;position:relative;}
+  .pull-quote::before{content:'\201C';position:absolute;top:-1rem;left:-.5rem;font-size:6rem;color:var(--steel);font-family:Georgia,serif;line-height:1;opacity:.4;}
+  .warn-band{background:rgba(212,74,42,.08);border:1px solid rgba(212,74,42,.3);padding:1rem 1.5rem;margin:2rem 0;font-family:'Courier Prime',monospace;font-size:.75rem;letter-spacing:.15em;color:var(--warn);text-transform:uppercase;display:flex;align-items:center;gap:1rem;}
+  .warn-band::before{content:'⚠';font-size:1rem;}
+  .accent-rule{width:60px;height:1px;background:var(--steel);margin:2rem 0;}
+  .scroll-cue{position:absolute;bottom:2.5rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.5rem;opacity:.5;animation:pulse 2s ease infinite;}
+  .scroll-cue span{font-family:'Courier Prime',monospace;font-size:.55rem;letter-spacing:.3em;color:var(--mist);text-transform:uppercase;}
+  .scroll-line{width:1px;height:40px;background:linear-gradient(to bottom,var(--mist),transparent);}
+  footer{text-align:center;padding:4rem 2rem;border-top:1px solid var(--midnight);font-family:'Courier Prime',monospace;font-size:.65rem;letter-spacing:.25em;color:var(--steel);text-transform:uppercase;}
+  body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");background-size:200px;opacity:.025;pointer-events:none;z-index:9999;}
+  #particles{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden;}
+  .particle{position:absolute;width:1px;height:1px;background:var(--foam);border-radius:50%;opacity:0;animation:particleDrift linear infinite;}
+  @keyframes surfaceUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+  @keyframes sonarPulse{0%{transform:scale(.2);opacity:.8}100%{transform:scale(1.5);opacity:0}}
+  @keyframes dotPulse{0%{box-shadow:0 0 0 0 rgba(200,137,58,.4)}70%{box-shadow:0 0 0 12px rgba(200,137,58,0)}100%{box-shadow:0 0 0 0 rgba(200,137,58,0)}}
+  @keyframes warnBlink{0%,100%{opacity:1}50%{opacity:.3}}
+  @keyframes impCollapse{0%,100%{transform:scale(1);opacity:.4}50%{transform:scale(.85);opacity:.8}}
+  @keyframes particleDrift{0%{transform:translateY(100vh) translateX(0);opacity:0}10%{opacity:.6}90%{opacity:.1}100%{transform:translateY(-20px) translateX(var(--drift));opacity:0}}
+  @media(max-width:600px){.sonar,.#depth-hud{display:none}.crew-grid{grid-template-columns:1fr}.pressure-block{flex-direction:column;align-items:flex-start}}
+</style>
+</head>
+<body>
+
+<div id="particles"></div>
+
+<div id="intro">
+  <div class="intro-title">TITAN</div>
+  <div class="intro-sub">OceanGate Submersible &nbsp;·&nbsp; June 18, 2023 &nbsp;·&nbsp; North Atlantic</div>
+  <button class="begin-btn" onclick="beginJourney()">Begin Descent</button>
+  <div class="intro-depth">Wreck depth: 3,800 m &nbsp;·&nbsp; 41°43'35"N 49°56'54"W</div>
+</div>
+
+<div id="depth-hud">
+  <div class="hud-label">Depth</div>
+  <div class="hud-value" id="depth-val">0 m</div>
+  <div class="hud-bar"><div class="hud-fill" id="hud-fill"></div></div>
+  <div class="hud-label" id="hud-status">Surface</div>
+</div>
+
+<div id="cutscene-section">
+  <div id="cutscene-sticky">
+    <video id="cutscene-video" src="cutscene.mp4" preload="auto" muted playsinline webkit-playsinline></video>
+    <div id="cutscene-progress"></div>
+    <button id="skip-btn" onclick="skipCutscene()">Skip ›</button>
+    <div id="cutscene-hint">
+      <span>Scroll to play</span>
+      <div class="scroll-line"></div>
+    </div>
+  </div>
+</div>
+
+<main>
+  <section id="s1">
+    <div class="bg-layer"></div>
+    <div class="sonar"><div class="sonar-ring"></div><div class="sonar-ring"></div><div class="sonar-ring"></div></div>
+    <div class="section-inner">
+      <div class="chapter-label">Chapter I &nbsp;·&nbsp; Departure</div>
+      <h2>A Dive to the<br><em>End of the World</em></h2>
+      <p class="body-text">On June 18, 2023, a white submersible named <em>Titan</em> slipped beneath the North Atlantic, beginning a 3,800-metre descent to one of history's most legendary wreck sites — the RMS Titanic.</p>
+      <p class="body-text">Built by OceanGate Expeditions, Titan carried five souls: a CEO, a pilot, a billionaire father and son, and a legendary explorer. They expected to reach the bottom in approximately two hours.</p>
+      <div class="data-block">
+        <div class="data-row"><span class="data-key">Launch vessel</span><span class="data-val">MV Polar Prince</span></div>
+        <div class="data-row"><span class="data-key">Launch time</span><span class="data-val amber">06:00 UTC — June 18, 2023</span></div>
+        <div class="data-row"><span class="data-key">Target depth</span><span class="data-val">3,800 m (12,467 ft)</span></div>
+        <div class="data-row"><span class="data-key">Hull material</span><span class="data-val">Carbon fibre + titanium end caps</span></div>
+        <div class="data-row"><span class="data-key">Pressure at depth</span><span class="data-val warn">380 atmospheres</span></div>
+      </div>
+    </div>
+    <div class="scroll-cue"><span>Scroll to descend</span><div class="scroll-line"></div></div>
+  </section>
+
+  <section id="s2">
+    <div class="bg-layer"></div>
+    <div class="section-inner">
+      <div class="chapter-label">Chapter II &nbsp;·&nbsp; The Descent</div>
+      <h2>Into the<br><em>Hadal Zone</em></h2>
+      <div class="coord-map">
+        <span class="coord-label top-left">41°43'N</span><span class="coord-label top-right">49°56'W</span>
+        <span class="coord-label bot-left">North Atlantic</span><span class="coord-label bot-right">Grand Banks</span>
+        <div class="depth-line"></div>
+        <div class="depth-markers"><div class="depth-marker">0 m</div><div class="depth-marker">950 m</div><div class="depth-marker">1,900 m</div><div class="depth-marker">2,850 m</div><div class="depth-marker">3,800 m</div></div>
+        <div class="titan-path"></div><div class="titanic-dot"></div><div class="titan-dot"></div>
+      </div>
+      <p class="body-text">Communications between Titan and the surface vessel follow a strict acoustic pulse protocol — not real-time radio. At 09:45 UTC, communications ceased entirely.</p>
+      <div class="timeline">
+        <div class="tl-item"><span class="tl-time">06:00</span><div class="tl-content"><div class="tl-event">Titan launches from MV Polar Prince</div><div class="tl-detail">Dive operations commence — North Atlantic, 41°N</div></div></div>
+        <div class="tl-item"><span class="tl-time">07:30</span><div class="tl-content"><div class="tl-event">Passing through the mesopelagic zone</div><div class="tl-detail">~600 m depth — daylight extinguished</div></div></div>
+        <div class="tl-item critical"><span class="tl-time">09:45</span><div class="tl-content"><div class="tl-event">Final communication received</div><div class="tl-detail">~1,600 m — acoustic link lost</div></div></div>
+        <div class="tl-item critical"><span class="tl-time">11:15</span><div class="tl-content"><div class="tl-event">Expected surface arrival missed</div><div class="tl-detail">Polar Prince begins emergency protocols</div></div></div>
+        <div class="tl-item"><span class="tl-time">13:00</span><div class="tl-content"><div class="tl-event">US Coast Guard notified</div><div class="tl-detail">Joint Rescue Coordination Centre — Halifax, NS</div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="s3">
+    <div class="bg-layer"></div>
+    <div class="section-inner">
+      <div class="chapter-label">Chapter III &nbsp;·&nbsp; The Event</div>
+      <h2>In 0.001<br><em>Seconds</em></h2>
+      <div class="warn-band">Catastrophic implosion — estimated 09:45 UTC — depth approx. 3,500 m</div>
+      <p class="body-text">Structural analysis later confirmed that Titan suffered a catastrophic implosion. At that depth, every square centimetre of the hull bore the weight of 380 times atmospheric pressure — approximately 5,600 pounds per square inch.</p>
+      <div class="pressure-block">
+        <div class="pressure-num">380</div>
+        <div class="pressure-unit">ATM<br>pressure</div>
+        <div class="pressure-desc">At 3,800 metres, the ocean exerts enough force to crush a car engine into the size of a fist — in milliseconds.</div>
+      </div>
+      <div class="implosion-visual"><div class="imp-ring"></div><div class="imp-ring"></div><div class="imp-ring"></div><div class="imp-center">CATASTROPHIC<br>STRUCTURAL<br>FAILURE<br><br>t = 0.001s</div></div>
+      <p class="body-text">The US Navy's SOSUS system had detected an anomalous sound consistent with implosion on June 18 — but this was not disclosed publicly until the search reached the debris field four days later.</p>
+      <div class="pull-quote">The deaths appear to have been instantaneous. There would have been no time for suffering. The deep claimed them before any mind could register what had occurred.</div>
+    </div>
+  </section>
+
+  <section id="s4">
+    <div class="bg-layer"></div>
+    <div class="section-inner">
+      <div class="chapter-label">Chapter IV &nbsp;·&nbsp; The Search</div>
+      <h2>Four Days<br>of <em>Silence</em></h2>
+      <p class="body-text">While the world watched — breathlessly, desperately — a multinational armada converged on a patch of North Atlantic. Aircraft, ROVs, and vessels from the US, Canada, and France scoured a search zone the size of Connecticut.</p>
+      <div class="data-block">
+        <div class="data-row"><span class="data-key">Oxygen remaining (est.)</span><span class="data-val warn">96 hrs at mission start</span></div>
+        <div class="data-row"><span class="data-key">Search zone</span><span class="data-val">~26,000 km²</span></div>
+        <div class="data-row"><span class="data-key">Vessels deployed</span><span class="data-val">+20 ships, 4 aircraft</span></div>
+        <div class="data-row"><span class="data-key">Debris field found</span><span class="data-val amber">June 22, 2023 — day 4</span></div>
+        <div class="data-row"><span class="data-key">Distance from Titanic</span><span class="data-val">~490 m</span></div>
+      </div>
+      <p class="body-text">On June 22nd, an ROV discovered debris on the ocean floor 490 metres from the bow of the Titanic — the nose cone, rear cover panel, and other pieces of Titan — consistent with catastrophic implosion.</p>
+      <div class="accent-rule"></div>
+      <p class="body-text">The US Navy later confirmed it had detected an acoustic signature consistent with an implosion at the time Titan went silent on the morning of June 18.</p>
+    </div>
+  </section>
+
+  <section id="s5">
+    <div class="bg-layer"></div>
+    <div class="section-inner">
+      <div class="chapter-label">Chapter V &nbsp;·&nbsp; The Five</div>
+      <h2><em>Those Who</em><br>Descended</h2>
+      <p class="body-text">Five individuals made Titan's final voyage — a father and son on a birthday adventure, a legendary explorer, a visionary CEO, and a pilot at the controls.</p>
+      <div class="crew-grid">
+        <div class="crew-card"><div class="crew-name">Stockton Rush</div><div class="crew-age">61 &nbsp;·&nbsp; CEO, OceanGate</div><div class="crew-bio">Founder of OceanGate Expeditions and the submersible's pilot. A passionate advocate for democratising deep ocean exploration.</div></div>
+        <div class="crew-card"><div class="crew-name">Paul-Henri Nargeolet</div><div class="crew-age">77 &nbsp;·&nbsp; Explorer</div><div class="crew-bio">Former French Navy commander known as "Mr. Titanic" — he had dived to the wreck more than 35 times over four decades.</div></div>
+        <div class="crew-card"><div class="crew-name">Hamish Harding</div><div class="crew-age">58 &nbsp;·&nbsp; Explorer</div><div class="crew-bio">British aviator and explorer who held three Guinness World Records for his feats in exploration and aviation.</div></div>
+        <div class="crew-card"><div class="crew-name">Shahzada Dawood</div><div class="crew-age">48 &nbsp;·&nbsp; Businessman</div><div class="crew-bio">Vice-chairman of Engro Corporation, board trustee of the SETI Institute. Undertook the dive as a gift from his son.</div></div>
+        <div class="crew-card"><div class="crew-name">Suleman Dawood</div><div class="crew-age">19 &nbsp;·&nbsp; Student</div><div class="crew-bio">Shahzada's son, a student at the University of Strathclyde. He accompanied his father to celebrate his father's birthday.</div></div>
+      </div>
+      <div class="accent-rule"></div>
+      <p class="body-text" style="font-style:italic;color:var(--foam);font-size:1.1rem;line-height:1.9;">They rest now at the bottom of the Atlantic, near the ship that drew them there — part of the deep, forever.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>A narrative cartography of the OceanGate Titan disaster &nbsp;·&nbsp; June 18, 2023</p>
+  <p style="margin-top:.8rem;font-size:.55rem;">In memory of the five crew members &nbsp;·&nbsp; Created for educational and memorial purposes</p>
+</footer>
+
+<script>
+  const video = document.getElementById('cutscene-video');
+  const cutsceneSection = document.getElementById('cutscene-section');
+  const progressBar = document.getElementById('cutscene-progress');
+  const hint = document.getElementById('cutscene-hint');
+
+  function beginJourney() {
+    document.getElementById('intro').classList.add('hidden');
+    document.getElementById('depth-hud').classList.add('visible');
+    spawnParticles();
+    video.load();
+  }
+
+  function skipCutscene() {
+    const sectionBottom = cutsceneSection.offsetTop + cutsceneSection.offsetHeight;
+    window.scrollTo({ top: sectionBottom, behavior: 'smooth' });
+  }
+
+  function spawnParticles() {
+    const container = document.getElementById('particles');
+    for (let i = 0; i < 60; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.style.cssText = `left:${Math.random()*100}%;width:${Math.random()>.7?2:1}px;height:${Math.random()>.7?2:1}px;--drift:${(Math.random()-.5)*80}px;animation-duration:${8+Math.random()*16}s;animation-delay:${Math.random()*12}s;opacity:${Math.random()*.4};`;
+      container.appendChild(p);
+    }
+  }
+
+  function updateVideoCutscene() {
+    const rect = cutsceneSection.getBoundingClientRect();
+    const totalScroll = cutsceneSection.offsetHeight - window.innerHeight;
+    const scrolled = -rect.top;
+    const progress = Math.max(0, Math.min(1, scrolled / totalScroll));
+    if (video.duration && isFinite(video.duration)) {
+      video.currentTime = progress * video.duration;
+    }
+    progressBar.style.width = (progress * 100) + '%';
+    hint.classList.toggle('fade', progress > 0.05);
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.querySelector('.section-inner')?.classList.add('visible'); });
+  }, { threshold: 0.15 });
+  document.querySelectorAll('section').forEach(s => observer.observe(s));
+
+  const sectionIds = ['s1','s2','s3','s4','s5'];
+  const depths = [0,1600,3800,3800,3800];
+  const statuses = ['Surface','Descending','Impact Zone','Debris Field','Memorial'];
+
+  function updateHUD() {
+    const cutsceneBottom = cutsceneSection.offsetTop + cutsceneSection.offsetHeight;
+    const mainScrollY = Math.max(0, window.scrollY - cutsceneBottom);
+    const mainHeight = document.documentElement.scrollHeight - cutsceneBottom - window.innerHeight;
+    const progress = mainScrollY / Math.max(1, mainHeight);
+    const idx = Math.min(Math.floor(progress * sectionIds.length), sectionIds.length - 1);
+    const loc = (progress * sectionIds.length) - idx;
+    const d = Math.round(depths[idx] + (depths[Math.min(idx+1,depths.length-1)] - depths[idx]) * Math.max(0,Math.min(1,loc)));
+    document.getElementById('depth-val').textContent = d.toLocaleString() + ' m';
+    document.getElementById('hud-fill').style.height = (d / 3800 * 100) + '%';
+    document.getElementById('hud-status').textContent = statuses[Math.max(0,idx)];
+  }
+
+  window.addEventListener('scroll', () => { updateVideoCutscene(); updateHUD(); }, { passive: true });
+  video.addEventListener('loadedmetadata', () => { video.currentTime = 0; });
+</script>
+</body>
+</html>

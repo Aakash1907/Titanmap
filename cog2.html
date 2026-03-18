@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TITAN: The Final Descent</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;700&display=swap" rel="stylesheet">
+    <script src='https://api.tiles.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.js'></script>
+    <link href='https://api.tiles.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.css' rel='stylesheet' />
+    <script src="https://unpkg.com/scrollama"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <style>
+        :root { --accent: #ffcc00; --bg: #000; --text: #fff; }
+        body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; overflow-x: hidden; }
+        .bebas-font { font-family: 'Bebas Neue', cursive; letter-spacing: 2px; }
+
+        /* --- 1. VIDEO SECTION --- */
+        #video-section { position: relative; height: 400vh; /* Long scroll for video scrubbing */ }
+        .video-sticky { position: sticky; top: 0; height: 100vh; width: 100%; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        #titanVideo { width: 100%; height: 100%; object-fit: cover; }
+        .intro-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; width: 80%; pointer-events: none; }
+        .glitch { font-size: 5rem; text-shadow: 2px 0 #ff00c1, -2px 0 #00fff9; animation: glitch-anim 2s infinite linear alternate-reverse; }
+        @keyframes glitch-anim { 0% { transform: translate(0); } 20% { transform: translate(-2px, 2px); } 40% { transform: translate(-2px, -2px); } 100% { transform: translate(0); } }
+
+        /* --- 2. MAP SECTION --- */
+        #map-container { position: relative; }
+        #map { position: sticky; top: 0; height: 100vh; width: 100%; z-index: 1; }
+        #story { position: relative; z-index: 2; pointer-events: none; }
+        .step { margin: 0 auto 100vh auto; padding: 30px; width: 35%; background: rgba(0,0,0,0.85); border-left: 4px solid var(--accent); pointer-events: all; opacity: 0.1; transition: 0.5s; }
+        .step.active { opacity: 1; }
+        .passenger-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 15px; }
+        .passenger-circle { width: 60px; height: 60px; border-radius: 50%; border: 2px solid var(--accent); overflow: hidden; }
+        .passenger-circle img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* --- 4. HORIZONTAL TIMELINE --- */
+        .horizontal-section { height: 100vh; display: flex; align-items: center; background: #111; }
+        .horizontal-wrapper { display: flex; width: 400vw; height: 80vh; padding: 0 5vw; }
+        .timeline-card { width: 80vw; flex-shrink: 0; padding: 50px; border-right: 1px solid #333; }
+        .timeline-card h2 { font-size: 4rem; color: var(--accent); }
+
+        /* --- 5. DATA VIZ & SCIENCE --- */
+        .content-block { min-height: 100vh; padding: 100px 10%; display: flex; flex-direction: column; justify-content: center; }
+        .viz-container { width: 100%; height: 400px; border: 1px solid #444; position: relative; background: #050505; }
+        .o2-line { height: 2px; background: #00ff00; width: 100%; position: absolute; top: 50%; transform-origin: left; transform: scaleX(0); transition: 2s; }
+
+        /* --- 7. INTERACTIVE TEST --- */
+        #reaction-box { width: 100%; height: 300px; background: #222; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: bold; font-size: 1.5rem; transition: 0.1s; }
+        .ready { background: #e74c3c !important; }
+        .go { background: #2ecc71 !important; }
+
+        footer { padding: 100px 0; text-align: center; color: #666; font-size: 0.8rem; }
+    </style>
+</head>
+<body>
+
+<section id="video-section">
+    <div class="video-sticky">
+        <video id="titanVideo" muted playsinline preload="auto">
+            <source src="titan_descent.mp4" type="video/mp4">
+        </video>
+        <div class="intro-overlay">
+            <h1 class="bebas-font glitch">THE TITAN</h1>
+            <p class="bebas-font" style="font-size: 1.5rem;">June 18, 8:30 AM ET. 70 miles off the coast of Newfoundland, Canada</p>
+        </div>
+    </div>
+</section>
+
+<section id="map-container">
+    <div id="map"></div>
+    <div id="story">
+        <div class="step" id="step-port">
+            <h2 class="bebas-font">St. John's Port</h2>
+            <p>The Polar Prince departs Newfoundland. On board are five souls embarking on a journey to the deep.</p>
+            <div class="passenger-grid">
+                <div class="passenger-circle"><img src="images/p1.jpg"></div>
+                <div class="passenger-circle"><img src="images/p2.jpg"></div>
+                <div class="passenger-circle"><img src="images/p3.jpg"></div>
+                <div class="passenger-circle"><img src="images/p4.jpg"></div>
+                <div class="passenger-circle"><img src="images/p5.jpg"></div>
+            </div>
+        </div>
+        <div class="step" id="step-transit">
+            <h2 class="bebas-font">The Journey Out</h2>
+            <p>Tracing 370 miles across the North Atlantic to the site of the world's most famous shipwreck.</p>
+        </div>
+        <div class="step" id="step-wreck">
+            <h2 class="bebas-font">The Titanic Site</h2>
+            <p>3,800 meters below lies the Titanic. The drop-off point is directly above the debris field.</p>
+        </div>
+        <div class="step" id="step-wales">
+            <h2 class="bebas-font">The Search Zone</h2>
+            <p>The search area covered 26,000 square kilometers. To visualize the scale, this is roughly the size of <strong>Wales</strong>.</p>
+        </div>
+    </div>
+</section>
+
+<section class="horizontal-section" id="timeline-scroll">
+    <div class="horizontal-wrapper">
+        <div class="timeline-card">
+            <h2 class="bebas-font">DAY 1</h2>
+            <p>Contact lost. The world holds its breath as the first Coast Guard vessels arrive.</p>
+        </div>
+        <div class="timeline-card">
+            <h2 class="bebas-font">DAY 2</h2>
+            <p>International response: 6 Coast Guards and multiple private vessels join the search.</p>
+        </div>
+        <div class="timeline-card">
+            <h2 class="bebas-font">DAY 3</h2>
+            <p>The "Banging sounds" detected. Hope surges, but time is running out for oxygen levels.</p>
+        </div>
+        <div class="timeline-card">
+            <h2 class="bebas-font">DAY 4</h2>
+            <p>The debris field is found. A catastrophic implosion is confirmed.</p>
+        </div>
+    </div>
+</section>
+
+<section class="content-block">
+    <h2 class="bebas-font" style="font-size: 3rem;">Oxygen vs. Physics</h2>
+    <p>The media focused on the 96-hour oxygen countdown. But science tells a different story.</p>
+    <div class="viz-container">
+        <div id="o2-line" class="o2-line"></div>
+        <div style="position:absolute; top:10%; left:2%; color:#00ff00">PROJECTED OXYGEN</div>
+        <div style="position:absolute; top:10%; left:15%; border-left: 2px dashed red; height: 80%; padding-left: 10px; color:red">
+            IMPLOSION (1hr 45m)
+        </div>
+    </div>
+</section>
+
+<section class="content-block" style="background: #0a0a0a;">
+    <h2 class="bebas-font" style="font-size: 3rem;">The Carbon Fiber Failure</h2>
+    <p>Carbon fiber is designed to be pulled (tension), not crushed (compression). At 3,800m, the pressure is 400 atmospheres.</p>
+    
+</section>
+
+<section class="content-block">
+    <h2 class="bebas-font" style="font-size: 3rem;">Faster than Thought</h2>
+    <p>The implosion happened in roughly 1-2 milliseconds. The human brain takes 200 milliseconds to process pain. Click the box when it turns GREEN to see if you could even realize it happened.</p>
+    <div id="reaction-box">CLICK TO START TEST</div>
+    <p id="reaction-result" style="margin-top:20px; color:var(--accent); font-weight:bold;"></p>
+</section>
+
+<footer>
+    <p>&copy; 2026 | An Exploration of the Deep</p>
+</footer>
+
+<script>
+    // 1. VIDEO SCRUBBING
+    const video = document.getElementById('titanVideo');
+    gsap.registerPlugin(ScrollTrigger);
+
+    ScrollTrigger.create({
+        trigger: "#video-section",
+        start: "top top",
+        end: "bottom bottom",
+        onUpdate: (self) => {
+            if (video.duration) {
+                video.currentTime = video.duration * self.progress;
+            }
+        }
+    });
+
+    // 2. MAPBOX SETUP
+    mapboxgl.accessToken = 'eyJ1IjoiYWFrYXNoLWtkIiwiYSI6ImNta2FzNmc5MjF2Z3czZXFzejExNWZ6Z3QifQ';
+    const map = new mapboxgl.Map({
+        container: 'map',
+        style: 'mapbox://styles/aakash-kd/cml00uejj002f01qwcthp01gz',
+        center: [-52.7126, 47.5615],
+        zoom: 3,
+        interactive: false
+    });
+
+    // Wales Geometry Logic
+    var walesGeoJSON = { "type": "Feature", "geometry": { "type": "Polygon", "coordinates": [[[-3.3, 53.4], [-3.0, 53.2], [-2.8, 53.0], [-3.0, 52.8], [-2.9, 52.4], [-3.1, 51.9], [-2.6, 51.6], [-3.0, 51.4], [-3.5, 51.4], [-4.0, 51.6], [-4.8, 51.6], [-5.1, 51.8], [-5.4, 52.0], [-5.2, 52.3], [-4.8, 52.5], [-4.5, 52.8], [-4.8, 53.0], [-4.5, 53.4], [-3.8, 53.4], [-3.3, 53.4]]]}};
+    const shiftWales = () => {
+        let shiftX = -49.9482 - (-3.8), shiftY = 41.7269 - 52.4;
+        let newCoords = walesGeoJSON.geometry.coordinates[0].map(c => [c[0] + shiftX, c[1] + shiftY]);
+        return { "type": "Feature", "geometry": { "type": "Polygon", "coordinates": [newCoords] }};
+    };
+
+    map.on('load', () => {
+        map.addSource('wales', { 'type': 'geojson', 'data': shiftWales() });
+        map.addLayer({ 'id': 'wales-fill', 'type': 'fill', 'source': 'wales', 'paint': { 'fill-color': '#e31a1c', 'fill-opacity': 0 }});
+    });
+
+    // 3. SCROLLAMA FOR MAP
+    const scroller = scrollama();
+    scroller.setup({ step: '.step', offset: 0.5 })
+    .onStepEnter(response => {
+        response.element.classList.add('active');
+        const locations = {
+            'step-port': { center: [-52.7126, 47.5615], zoom: 12 },
+            'step-transit': { center: [-51.33, 44.65], zoom: 6 },
+            'step-wreck': { center: [-49.9482, 41.7269], zoom: 14 },
+            'step-wales': { center: [-49.9482, 41.7269], zoom: 7 }
+        };
+        map.flyTo(locations[response.element.id]);
+        
+        if(response.element.id === 'step-wales') {
+            map.setPaintProperty('wales-fill', 'fill-opacity', 0.5);
+        } else {
+            map.setPaintProperty('wales-fill', 'fill-opacity', 0);
+        }
+    });
+
+    // 4. HORIZONTAL SCROLL
+    gsap.to(".horizontal-wrapper", {
+        xPercent: -75,
+        ease: "none",
+        scrollTrigger: {
+            trigger: "#timeline-scroll",
+            pin: true,
+            scrub: 1,
+            end: () => "+=" + document.querySelector(".horizontal-wrapper").offsetWidth
+        }
+    });
+
+    // 5. DATA VIZ TRIGGER
+    ScrollTrigger.create({
+        trigger: ".viz-container",
+        start: "top 80%",
+        onEnter: () => document.getElementById('o2-line').style.transform = "scaleX(1)"
+    });
+
+    // 7. INTERACTIVE REACTION TEST
+    const box = document.getElementById('reaction-box');
+    const result = document.getElementById('reaction-result');
+    let startTime, timeout;
+
+    box.onclick = () => {
+        if (box.innerText === "CLICK TO START TEST") {
+            box.innerText = "WAIT FOR GREEN...";
+            box.className = "ready";
+            timeout = setTimeout(() => {
+                box.className = "go";
+                box.innerText = "CLICK NOW!";
+                startTime = Date.now();
+            }, Math.random() * 3000 + 2000);
+        } else if (box.className === "go") {
+            const reactionTime = Date.now() - startTime;
+            box.className = "";
+            box.innerText = "CLICK TO START TEST";
+            result.innerHTML = `Your reaction: ${reactionTime}ms. <br> The Implosion: 1ms. <br> You would have been gone 200x faster than you could click.`;
+        }
+    };
+</script>
+
+</body>
+</html>

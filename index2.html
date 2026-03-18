@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset='utf-8' />
+    <title>TITAN: The Final Descent</title>
+    <meta name='viewport' content='initial-scale=1,maximum-scale=1,user-scalable=no' />
+    
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;700&display=swap" rel="stylesheet">
+    <script src='https://api.tiles.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.js'></script>
+    <link href='https://api.tiles.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.css' rel='stylesheet' />
+    <script src="https://unpkg.com/scrollama"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <style>
+        :root { --accent: #00ffff; --bg: #000; --text: #fff; --danger: #ff4757; }
+        body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; overflow-x: hidden; }
+        .bebas-font { font-family: 'Bebas Neue', cursive; letter-spacing: 2px; text-transform: uppercase; }
+
+        /* --- 1. INTRO VIDEO & GLITCH --- */
+        #video-section { height: 400vh; position: relative; }
+        .video-sticky { position: sticky; top: 0; height: 100vh; width: 100%; overflow: hidden; }
+        #titanVideo { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.6); }
+        .intro-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; width: 80%; z-index: 100; pointer-events: none; }
+
+        .glitch-header {
+            font-size: 4rem; font-weight: bold; line-height: 1.1; color: white;
+            animation: glitch-anim 0.2s infinite;
+            transition: opacity 1.5s ease-out;
+        }
+        @keyframes glitch-anim {
+            0% { text-shadow: 2px 0 #ff00c1, -2px 0 #00fff9; transform: translate(0); }
+            25% { text-shadow: -2px 0 #ff00c1, 2px 0 #00fff9; transform: translate(-2px, 1px); }
+            50% { text-shadow: 2px 0 #ff00c1, -2px 0 #00fff9; transform: translate(2px, -1px); }
+            100% { transform: translate(0); }
+        }
+        .hidden { opacity: 0 !important; }
+
+        /* --- 2. CINEMATIC MAP --- */
+        #map-container { position: relative; }
+        #map { position: sticky; top: 0; height: 100vh; width: 100%; z-index: 1; }
+        #story { position: relative; z-index: 2; pointer-events: none; margin-top: -100vh; }
+        .step { margin: 0 auto 120vh auto; padding: 40px; width: 35%; background: rgba(10,10,10,0.95); border-left: 4px solid var(--accent); pointer-events: all; opacity: 0.05; transition: 0.8s; }
+        .step.active { opacity: 1; box-shadow: 0 0 30px rgba(0, 255, 255, 0.1); }
+
+        /* --- 3. HORIZONTAL TIMELINE (9 Milestones) --- */
+        .horizontal-section { background: #050505; overflow: hidden; position: relative; }
+        .horizontal-wrapper { display: flex; width: 900vw; height: 100vh; align-items: center; }
+        .timeline-card { width: 100vw; padding: 0 10%; box-sizing: border-box; }
+        .timeline-card h2 { font-size: 5rem; margin-bottom: 10px; }
+        .timeline-card p { font-size: 1.5rem; max-width: 700px; color: #ccc; line-height: 1.6; }
+
+        /* --- 4. DATA & SCIENCE --- */
+        .content-block { padding: 100px 10%; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; background: #000; border-top: 1px solid #222; }
+        .viz-container { width: 100%; height: 300px; border: 1px solid #333; position: relative; background: #050505; margin: 40px 0; }
+        .o2-line { height: 6px; background: #00ff00; width: 100%; position: absolute; top: 50%; transform-origin: left; transform: scaleX(0); transition: 2s ease-out; }
+
+        /* --- 5. UNBEATABLE REACTION GAME --- */
+        #game-container { width: 100%; height: 500px; background: #0a0a0a; border: 2px solid #333; position: relative; overflow: hidden; cursor: crosshair; margin: 40px 0; }
+        #unbeatable-ball { width: 22px; height: 22px; background: var(--accent); border-radius: 50%; position: absolute; top: 50%; left: 50%; box-shadow: 0 0 15px var(--accent); transition: all 0.05s ease-out; }
+        #game-msg { position: absolute; bottom: 20px; width: 100%; text-align: center; color: #444; font-family: 'Bebas Neue'; font-size: 1.5rem; letter-spacing: 2px; }
+
+        footer { padding: 100px 10%; text-align: center; color: #333; border-top: 1px solid #111; }
+    </style>
+</head>
+<body>
+
+<section id="video-section">
+    <div class="video-sticky">
+        <video id="titanVideo" muted playsinline preload="auto">
+            <source src="titan_descent.mp4" type="video/mp4">
+        </video>
+        <div class="intro-overlay">
+            <h1 class="bebas-font glitch-header" id="main-header">
+                June 18, 8:30 AM ET.<br>
+                70 miles off the coast of Newfoundland.
+            </h1>
+        </div>
+    </div>
+</section>
+
+<section id="map-container">
+    <div id="map"></div>
+    <div id="story">
+        <div class="step" id="departure">
+            <h2 class="bebas-font">St. John's Port</h2>
+            <p>The voyage begins. Five passengers board the 22-foot submersible, heading for a point 400 miles out at sea.</p>
+        </div>
+        <div class="step" id="search-area">
+            <h2 class="bebas-font">The Search Area</h2>
+            <p>Rescuers faced a 26,000 sq km area. To visualize the scale, we have projected the <strong>size of Wales</strong> over the final descent location.</p>
+        </div>
+        <div class="step" id="wreck">
+            <h2 class="bebas-font">The Debris Field</h2>
+            <p>3,800m deep. The search ended 1,600 feet from the bow of the Titanic. Pressure here: 6,000 PSI.</p>
+        </div>
+    </div>
+</section>
+
+<section class="horizontal-section" id="horizontal-trigger">
+    <div class="horizontal-wrapper" id="timeline-wrapper">
+        
+        <div class="timeline-card">
+            <h2 class="bebas-font" style="color: #2ed573;">1. Descent Begins</h2>
+            <p><strong>June 18 — ~8:00 AM ET</strong><br>Titan begins its dive toward the Titanic wreck site, 3,800 meters below the North Atlantic.</p>
+        </div>
+
+        <div class="timeline-card">
+            <h2 class="bebas-font" style="color: #ff4757;">2. Communication Lost</h2>
+            <p><strong>June 18 — ~9:45 AM ET</strong><br>Contact with Titan is lost approximately 1 hour and 45 minutes into the descent.</p>
+        </div>
+
+        <div class="timeline-card">
+            <h2 class="bebas-font" style="color: #ffa502;">3. Search Operation</h2>
+            <p><strong>June 18 — Afternoon</strong><br>The U.S. Coast Guard initiates a coordinated surface search operation.</p>
+        </div>
+
+        <div class="timeline-card">
+            <h2 class="bebas-font" style="color: #ff7f50;">4. Oxygen Clock</h2>
+            <p><strong>June 19</strong><br>Estimated 96-hour oxygen supply becomes central to rescue planning and global media coverage.</p>
+        </div>
+
+        <div class="timeline-card">
+            <h2 class="bebas-font" style="color: #1e90ff;">5. Search Area Expands</h2>
+            <p><strong>June 19–20</strong><br>Aircraft, ships, and sonar systems scan thousands of square kilometers of ocean surface and depths.</p>
+        </div>
+
+        <div class="timeline-card">
+            <h2 class="bebas-font" style="color: #a29bfe;">6. Underwater Noises</h2>
+            <p><strong>June 20</strong><br>Sonar buoys pick up intermittent “banging” sounds, raising hopes of possible survival.</p>
+        </div>
+
+        <div class="timeline-card">
+            <h2 class="bebas-font" style="color: #747d8c;">7. Deep-Sea ROV</h2>
+            <p><strong>June 21</strong><br>Remotely operated vehicles capable of reaching 3,800 meters are deployed near the wreck site.</p>
+        </div>
+
+        <div class="timeline-card">
+            <h2 class="bebas-font" style="color: #747d8c;">8. Debris Field</h2>
+            <p><strong>June 22 — Morning</strong><br>ROV locates Titan’s tail cone and debris approximately 500 meters from Titanic’s bow.</p>
+        </div>
+
+        <div class="timeline-card">
+            <h2 class="bebas-font" style="color: #ffffff;">9. Implosion Confirmed</h2>
+            <p><strong>June 22 — Afternoon</strong><br>Authorities confirm catastrophic implosion consistent with extreme deep-sea pressure failure.</p>
+        </div>
+
+    </div>
+</section>
+
+<section class="content-block" id="viz-trigger">
+    <h1 class="bebas-font" style="font-size: 4rem;">The Oxygen Illusion</h1>
+    <p>While the world watched the 96-hour countdown, forensic analysis confirmed the event occurred on Day 1. There was never a rescue mission—only a recovery.</p>
+    
+    <div class="viz-container">
+        <div id="o2-line" class="o2-line"></div>
+        <div style="position:absolute; top:42%; left:2%; color:#00ff00;">PROJECTED O2 LIMIT (96H)</div>
+        <div style="position:absolute; top:0; left:12%; border-left: 2px dashed red; height:100%; padding-left:10px; color:red;">IMPLOSION (1.75H)</div>
+    </div>
+</section>
+
+<section class="content-block">
+    <h1 class="bebas-font" style="font-size: 4rem;">Faster Than Physics</h1>
+    <p>An implosion at this depth occurs in <strong>1 millisecond</strong>. It takes your brain 250 milliseconds to process a visual image. 
+       <strong>Try to catch the hull fragment below.</strong></p>
+    
+    <div id="game-container">
+        <div id="unbeatable-ball"></div>
+        <div id="game-msg">FRAGMENTS CAUGHT: 0</div>
+    </div>
+
+    <p id="game-logic-text" style="margin-top: 20px; font-weight: bold; color: var(--accent); opacity: 0; transition: 1s;">
+        The hull failed at the speed of sound in carbon fiber. The passengers were gone before their nerves could send a signal to their brains.
+    </p>
+</section>
+
+<footer>
+    <p class="bebas-font">The Abyss Remains Unforgiving.</p>
+</footer>
+
+<script>
+    gsap.registerPlugin(ScrollTrigger);
+
+    // 1. INTRO: 3s Glitch then Fade
+    setTimeout(() => { 
+        document.getElementById('main-header').classList.add('hidden'); 
+    }, 3000);
+
+    // 2. VIDEO SCRUBBING
+    const video = document.getElementById('titanVideo');
+    ScrollTrigger.create({
+        trigger: "#video-section", start: "top top", end: "bottom bottom", scrub: true,
+        onUpdate: (self) => { if (video.duration) video.currentTime = video.duration * self.progress; }
+    });
+
+    // 3. MAPBOX & WALES OVERLAY
+    mapboxgl.accessToken = 'pk.eyJ1IjoiYWFrYXNoLWtkIiwiYSI6ImNta2FzNmc5MjF2Z3czZXFzejExNWZ6Z3QifQ.Isjwxw4aRgNWsaZTpdOB0w';
+    
+    const config = {
+        chapters: [
+            { id: 'departure', location: { center: [-52.7126, 47.5615], zoom: 12, pitch: 45, bearing: 0 } },
+            { id: 'search-area', location: { center: [-49.9482, 41.7269], zoom: 7.2, pitch: 0, bearing: 0 } },
+            { id: 'wreck', location: { center: [-49.9482, 41.7344], zoom: 15, pitch: 60, bearing: -45 } }
+        ]
+    };
+
+    const map = new mapboxgl.Map({
+        container: 'map', style: 'mapbox://styles/mapbox/satellite-streets-v12',
+        center: config.chapters[0].location.center, zoom: config.chapters[0].location.zoom, interactive: false
+    });
+
+    // Wales Polygon Coordinates
+    const walesCoords = [[-50.5, 42.8], [-49.5, 43.1], [-49.0, 42.0], [-48.8, 41.0], [-49.5, 40.4], [-50.4, 41.2], [-50.8, 42.1], [-50.5, 42.8]];
+
+    map.on('load', () => {
+        // Red Circle Source (Projected search area)
+        map.addSource('search-circle', { 
+            'type': 'geojson', 
+            'data': { "type": "Feature", "geometry": { "type": "Polygon", "coordinates": [[[-51.2, 41.7], [-48.6, 41.7], [-48.6, 42.7], [-51.2, 42.7], [-51.2, 41.7]]] } }
+        });
+        
+        // Wales Shape Source
+        map.addSource('wales-shape', {
+            'type': 'geojson',
+            'data': { 'type': 'Feature', 'geometry': { 'type': 'Polygon', 'coordinates': [walesCoords] } }
+        });
+
+        map.addLayer({ 'id': 'circle-fill', 'type': 'fill', 'source': 'search-circle', 'paint': { 'fill-color': '#ff0000', 'fill-opacity': 0 } });
+        map.addLayer({ 'id': 'wales-fill', 'type': 'fill', 'source': 'wales-shape', 'paint': { 'fill-color': '#4caf50', 'fill-opacity': 0 } });
+
+        const scroller = scrollama();
+        scroller.setup({ step: '.step', offset: 0.5 })
+        .onStepEnter(response => {
+            const chap = config.chapters[response.index];
+            response.element.classList.add('active');
+            map.flyTo({ ...chap.location, duration: 2500, essential: true });
+
+            if(chap.id === 'search-area') {
+                map.setPaintProperty('circle-fill', 'fill-opacity', 0.4);
+                map.setPaintProperty('wales-fill', 'fill-opacity', 0.5);
+            } else {
+                map.setPaintProperty('circle-fill', 'fill-opacity', 0);
+                map.setPaintProperty('wales-fill', 'fill-opacity', 0);
+            }
+        });
+    });
+
+    // 4. HORIZONTAL GSAP (Math for 9 cards)
+    gsap.to("#timeline-wrapper", {
+        xPercent: -88.88, 
+        ease: "none",
+        scrollTrigger: {
+            trigger: "#horizontal-trigger",
+            pin: true,
+            scrub: 1,
+            end: () => "+=" + (document.querySelector("#timeline-wrapper").offsetWidth / 2)
+        }
+    });
+
+    // 5. O2 VIZ TRIGGER
+    ScrollTrigger.create({
+        trigger: "#viz-trigger", start: "top center",
+        onEnter: () => gsap.to("#o2-line", { scaleX: 1, duration: 3 })
+    });
+
+    // 6. UNBEATABLE GAME LOGIC
+    const gameContainer = document.getElementById('game-container');
+    const ball = document.getElementById('unbeatable-ball');
+    const gameInfo = document.getElementById('game-logic-text');
+    let moveCount = 0;
+
+    gameContainer.addEventListener('mousemove', (e) => {
+        const rect = gameContainer.getBoundingClientRect();
+        const mX = e.clientX - rect.left;
+        const mY = e.clientY - rect.top;
+        const bX = ball.offsetLeft + 11;
+        const bY = ball.offsetTop + 11;
+
+        const dist = Math.sqrt(Math.pow(mX - bX, 2) + Math.pow(mY - bY, 2));
+
+        if (dist < 100) { 
+            moveCount++;
+            if(moveCount > 4) gameInfo.style.opacity = "1";
+
+            const newX = Math.random() * (rect.width - 50) + 25;
+            const newY = Math.random() * (rect.height - 50) + 25;
+
+            ball.style.left = `${newX}px`;
+            ball.style.top = `${newY}px`;
+            ball.style.background = "#ff4757"; 
+            setTimeout(() => { ball.style.background = "var(--accent)"; }, 150);
+        }
+    });
+</script>
+
+</body>
+</html>
